@@ -72,20 +72,22 @@ function coracoes(cx, cy, n = 7) {
 const centro = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
 /* Ronronar: som criado na hora, sem arquivo de áudio.
-   Cada pulso ressoa em tons médios, porque alto-falante de celular quase não toca graves. */
+   Um sopro macio que vibra devagar e sobe e desce como respiração, em tons que o celular consegue tocar. */
 let ctx, volume;
 function gerarRonronado(taxa) {
-  const dur = 2.8, d = new Float32Array(Math.round(dur * taxa)), meio = d.length / 2;
-  const tons = [[190, .985, .35], [480, .975, 1], [850, .965, 1.5], [1500, .95, 1.3]].map(([f, r, v]) => ({ c: 2 * Math.pow(r, 44100 / taxa) * Math.cos(2 * Math.PI * f / taxa), r2: Math.pow(r, 88200 / taxa), v: v * (1 - r), y1: 0, y2: 0 }));
-  let prox = 0, idade = 0, forca = 1, pico = 0;
+  const dur = 3.6, d = new Float32Array(Math.round(dur * taxa)), meio = d.length / 2;
+  const tons = [[230, 60, .45], [460, 110, 1], [720, 170, 1.1]].map(([f, larg, v]) => { const r = Math.exp(-Math.PI * larg / taxa); return { c: 2 * r * Math.cos(2 * Math.PI * f / taxa), r2: r * r, v: v * (1 - r), y1: 0, y2: 0 }; });
+  let fase = 0, ritmo = 23, macio = 0, macio2 = 0, pico = 0; const alisa = 1 - Math.exp(-2 * Math.PI * 1300 / taxa);
   for (let i = 0; i < d.length; i++) {
-    const solta = i >= meio, parte = (i % meio) / meio; // puxa o ar, depois solta
-    if (i >= prox) { idade = 0; forca = .8 + Math.random() * .4; prox = i + taxa / (solta ? 24 : 27) * (.95 + Math.random() * .1); }
-    const sopro = (Math.random() * 2 - 1) * (Math.exp(-idade / taxa * 110) * forca + .05); idade++;
-    let s = 0; for (const t of tons) { const y = sopro + t.c * t.y1 - t.r2 * t.y2; t.y2 = t.y1; t.y1 = y; s += y * t.v; }
-    d[i] = s * Math.pow(Math.sin(Math.PI * parte), .5) * (solta ? 1 : .75); pico = Math.max(pico, Math.abs(d[i]));
+    const solta = i >= meio, parte = (i % meio) / meio;
+    fase += ritmo / taxa; if (fase >= 1) { fase -= 1; ritmo = (solta ? 21.5 : 24) * (.97 + Math.random() * .06); }
+    const vibra = .22 + .78 * Math.pow(.5 - .5 * Math.cos(2 * Math.PI * fase), 1.6); // ondinha arredondada, sem estalo
+    const sopro = Math.random() * 2 - 1; let s = 0;
+    for (const t of tons) { const y = sopro + t.c * t.y1 - t.r2 * t.y2; t.y2 = t.y1; t.y1 = y; s += y * t.v; }
+    macio += (s - macio) * alisa; macio2 += (macio - macio2) * alisa;
+    d[i] = macio2 * vibra * Math.pow(Math.sin(Math.PI * parte), .8) * (solta ? 1 : .7); pico = Math.max(pico, Math.abs(d[i]));
   }
-  for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] / pico * 6) * .95;
+  for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] / pico * 2.4) * .9;
   return d;
 }
 function prepararSom() {
@@ -96,12 +98,12 @@ function prepararSom() {
   som.connect(volume).connect(ctx.destination); som.start();
 }
 function ligarSom() {
-  try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.9, ctx.currentTime, .08); } catch {}
+  try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.8, ctx.currentTime, .3); } catch {}
 }
 // O celular só libera som quando o dedo sai da tela: o primeiro toque em qualquer lugar já deixa pronto
 function liberarSom() { try { prepararSom(); ctx.resume().then(() => { if (ctx.state === "running") for (const ev of ["pointerup", "touchend", "click"]) removeEventListener(ev, liberarSom, true); }); } catch {} }
 for (const ev of ["pointerup", "touchend", "click"]) addEventListener(ev, liberarSom, true);
-function desligarSom() { if (ctx) { volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(0, ctx.currentTime, .25); } }
+function desligarSom() { if (ctx) { volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(0, ctx.currentTime, .5); } }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { pararCarinho(); ctx?.suspend(); } });
 
 /* Carinho */
