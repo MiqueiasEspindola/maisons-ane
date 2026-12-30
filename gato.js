@@ -71,26 +71,36 @@ function coracoes(cx, cy, n = 7) {
 }
 const centro = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
-/* Ronronar: som criado na hora, sem arquivo de áudio */
+/* Ronronar: som criado na hora, sem arquivo de áudio.
+   Cada pulso ressoa em tons médios, porque alto-falante de celular quase não toca graves. */
 let ctx, volume;
-function ligarSom() {
-  try {
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const dur = 2.4, taxa = ctx.sampleRate, b = ctx.createBuffer(1, dur * taxa, taxa), d = b.getChannelData(0); let marrom = 0;
-      for (let i = 0; i < d.length; i++) {
-        const t = i / taxa, sopro = t < dur / 2; // inspira mais grave, expira mais forte
-        const f = sopro ? 25 : 27.5, fase = (t * f) % 1, onda = Math.sin(Math.PI * (t % (dur / 2)) / (dur / 2)) ** .6;
-        marrom = marrom * .93 + (Math.random() * 2 - 1) * .07;
-        d[i] = (marrom * 3 + Math.sin(2 * Math.PI * (sopro ? 105 : 130) * t) * .35) * Math.exp(-fase * 5) * onda * (sopro ? .7 : 1);
-      }
-      const som = ctx.createBufferSource(), filtro = ctx.createBiquadFilter(); som.buffer = b; som.loop = true;
-      filtro.type = "lowpass"; filtro.frequency.value = 900; volume = ctx.createGain(); volume.gain.value = 0;
-      som.connect(filtro).connect(volume).connect(ctx.destination); som.start();
-    }
-    ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.55, ctx.currentTime, .15);
-  } catch {}
+function gerarRonronado(taxa) {
+  const dur = 2.8, d = new Float32Array(Math.round(dur * taxa)), meio = d.length / 2;
+  const tons = [[190, .985, .8], [430, .978, 1], [820, .97, .75], [1500, .955, .4]].map(([f, r, v]) => ({ c: 2 * Math.pow(r, 44100 / taxa) * Math.cos(2 * Math.PI * f / taxa), r2: Math.pow(r, 88200 / taxa), v: v * (1 - r), y1: 0, y2: 0 }));
+  let prox = 0, idade = 0, forca = 1, pico = 0;
+  for (let i = 0; i < d.length; i++) {
+    const solta = i >= meio, parte = (i % meio) / meio; // puxa o ar, depois solta
+    if (i >= prox) { idade = 0; forca = .8 + Math.random() * .4; prox = i + taxa / (solta ? 24 : 27) * (.95 + Math.random() * .1); }
+    const sopro = (Math.random() * 2 - 1) * (Math.exp(-idade / taxa * 110) * forca + .05); idade++;
+    let s = 0; for (const t of tons) { const y = sopro + t.c * t.y1 - t.r2 * t.y2; t.y2 = t.y1; t.y1 = y; s += y * t.v; }
+    d[i] = s * Math.pow(Math.sin(Math.PI * parte), .5) * (solta ? 1 : .75); pico = Math.max(pico, Math.abs(d[i]));
+  }
+  for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] / pico * 2.2) * .95;
+  return d;
 }
+function prepararSom() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const d = gerarRonronado(ctx.sampleRate), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d);
+  const som = ctx.createBufferSource(); som.buffer = b; som.loop = true; volume = ctx.createGain(); volume.gain.value = 0;
+  som.connect(volume).connect(ctx.destination); som.start();
+}
+function ligarSom() {
+  try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.85, ctx.currentTime, .08); } catch {}
+}
+// O celular só libera som quando o dedo sai da tela: o primeiro toque em qualquer lugar já deixa pronto
+function liberarSom() { try { prepararSom(); ctx.resume().then(() => { if (ctx.state === "running") for (const ev of ["pointerup", "touchend", "click"]) removeEventListener(ev, liberarSom, true); }); } catch {} }
+for (const ev of ["pointerup", "touchend", "click"]) addEventListener(ev, liberarSom, true);
 function desligarSom() { if (ctx) { volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(0, ctx.currentTime, .25); } }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { pararCarinho(); ctx?.suspend(); } });
 
@@ -116,7 +126,8 @@ corpo.addEventListener("pointermove", e => {
   const agora = performance.now();
   if (esfregou > 90 && agora - ultimoCoracao > 260) { esfregou = 0; ultimoCoracao = agora; coracoes(e.clientX, e.clientY - 20, 1); if (apertado) navigator.vibrate?.(22); }
 });
-for (const ev of ["pointerup", "pointercancel"]) corpo.addEventListener(ev, () => pararCarinho(1100));
+corpo.addEventListener("pointerup", () => { if (carinho) ligarSom(); pararCarinho(2600); }); // segue ronronando um pouco depois do carinho
+corpo.addEventListener("pointercancel", () => pararCarinho(1100));
 corpo.addEventListener("pointerleave", () => esfregou = 0);
 corpo.addEventListener("contextmenu", e => e.preventDefault());
 corpo.addEventListener("click", e => { if (e.detail === 0) { fazerCarinho(true); pararCarinho(2200); } }); // teclado
