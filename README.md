@@ -2,7 +2,7 @@
 
 Loja de pulseiras de miçanga em forma de flor, com pedidos pelo WhatsApp.
 
-**Ver o site:** https://miqueiasespindola.github.io/anne-pulseiras/
+**Ver o site:** https://maisonsane.netlify.app
 
 - Vitrine com gestos: arrastar para amar ou ver a próxima, dois toques para pôr na sacola
 - Sacola com total e pedido pronto para enviar no WhatsApp
