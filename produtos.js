@@ -2,7 +2,7 @@
 // preco: valor atual, com ponto (ex.: 14.50)
 // antes: preço antigo; se existir, ele aparece riscado e o produto vira promoção
 const LOJA = {
-  nome: "Anne",
+  nome: "Maison's Ane",
   whatsapp: "558892602060" // só números, com 55 e DDD
 };
 const PRODUTOS = [

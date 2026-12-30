@@ -1,4 +1,4 @@
-# Anne pulseiras
+# Maison's Ane
 
 Loja de pulseiras de miçanga em forma de flor, com pedidos pelo WhatsApp.
 

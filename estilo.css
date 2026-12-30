@@ -264,3 +264,9 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend,#form-pers>label,.dupla 
 dialog h2{font-size:clamp(1.45rem,6.6vw,1.9rem)}
 @media(max-width:359px){dialog{padding:1.1rem}.dupla{grid-template-columns:1fr}}
 @media(max-height:520px) and (min-width:600px){.chamada .acoes{flex-wrap:nowrap;gap:.5rem}.chamada .acoes button{padding:.4rem .9rem;min-height:46px;font-size:.95rem;white-space:nowrap}}
+/* nome da loja em uma linha só, também no celular */
+.marca b{white-space:nowrap}
+@media(max-width:560px){.topo{gap:.5rem}.marca b{font-size:clamp(1.15rem,5.9vw,1.7rem)}.contato{margin-right:0}.sacola-botao{padding:0 .8rem;gap:.4rem}}
+@media(max-width:359px){.contato{width:40px}.sacola-botao{padding:0 .65rem;font-size:.95rem}}
+@media(max-width:400px){.topo{gap:.2rem}.contato{flex:none;width:42px;margin:0 -5px}}
+@media(max-width:359px){.marca b{font-size:1.06rem}.sacola-botao{padding:0 .55rem;font-size:.9rem}}
