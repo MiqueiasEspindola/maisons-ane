@@ -132,7 +132,7 @@ h2{font-size:clamp(2rem,4.4vw,3.2rem);font-weight:400}h3{font-weight:400}
 .dorme .olhos-dormindo{opacity:1}.dorme .cabeca{animation:none;transform:translateY(17px) rotate(-7deg)}.dorme .respira{animation-duration:3.2s}.dorme .rabo{animation-duration:4.5s}
 .dorme .zzz{opacity:1}.dorme .zzz text{animation:zzz 2.7s ease-out infinite}.dorme .zzz text:nth-child(2){animation-delay:.6s}.dorme .zzz text:nth-child(3){animation-delay:1.2s}
 /* de lado: as patas são movidas em gato.js */
-.pata-borda,.pata-cor,.pata-longe{fill:none;stroke:var(--vinho);stroke-width:18;stroke-linecap:round;stroke-linejoin:round}.pata-cor{stroke:#fff;stroke-width:11.5}.pata-longe{stroke:#F6E4EA;stroke-width:11.5}
+.pata-borda,.pata-cor,.pata-longe{fill:none;stroke:var(--vinho);stroke-width:23;stroke-linecap:round;stroke-linejoin:round}.pata-cor{stroke:#fff;stroke-width:16.5}.pata-longe{stroke:#F6E4EA;stroke-width:16.5}
 .pula .sombra{opacity:0}
 .patinha .braco{animation:patinha .7s ease-in-out 3}.patinha .cabeca{animation:none;transform:rotate(7deg)}
 .marca-pata{position:absolute;width:38px;margin:-19px;fill:var(--rosa);pointer-events:none;filter:drop-shadow(0 1px 3px #520e2399)}

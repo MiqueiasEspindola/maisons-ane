@@ -7,8 +7,8 @@ const sorteio = (a, b) => a + Math.random() * (b - a), limite = (v, a, b) => Mat
 const classe = (n, liga) => gato.classList.toggle(n, liga);
 
 let L, A, w, h, x = 0, y = 0, alvo = null, vel = 0, chegada = null, pulo = null;
-// Ritmo em "larguras do gato por segundo": passeio calmo, trote ao acompanhar a rolagem, corrida só para o bote
-const PASSEIO = .5, TROTE = 1.5, CORRIDA = 4;
+// Ritmo em "larguras do gato por segundo": passeio calmo e corrida só para o bote
+const PASSEIO = .5, CORRIDA = 4;
 let ritmo = PASSEIO;
 function irPara(px, r = PASSEIO, aoChegar = null) { alvo = px; ritmo = r; chegada = aoChegar; }
 function parar() { alvo = null; chegada = null; }
@@ -204,22 +204,19 @@ document.addEventListener("pointerover", e => {
   tFoto = setTimeout(() => { if (calmo || carinho || rolando || pulo || performance.now() - ultimaVisita < 9000) return; ultimaVisita = performance.now(); encerrarAcao(); visitarFoto(alvoFoto.querySelector(".foto")); }, 700);
 }, { passive: true });
 
-/* Rolagem: ele caminha junto, indo e voltando pela tela */
-let tRola, rolagemAnterior = scrollY;
+/* Rolagem: ele termina o passo e espera parado; as outras animações continuam */
+let tRola, inicioTrilha = 0;
 addEventListener("scroll", () => {
-  const passo = scrollY - rolagemAnterior; rolagemAnterior = scrollY; if (!passo) return;
-  interagiu(); clearTimeout(tRola); tRola = setTimeout(sossegar, 260);
-  if (calmo || carinho) return;
-  if (acao) encerrarAcao();
+  interagiu(); clearTimeout(tRola); tRola = setTimeout(sossegar, 700);
+  if (calmo || carinho || rolando) return;
   rolando = true;
-  const vao = L - w - 16, volta = 2 * vao, t = ((inicioTrilha + scrollY * .4) % volta + volta) % volta;
-  irPara(8 + (t < vao ? t : volta - t), TROTE);
+  if (alvo !== null) { const [a, b] = limites(); irPara(limite(x + vel * .12, a, b), ritmo); }
 }, { passive: true });
-let inicioTrilha = 0;
 function sossegar() {
   rolando = false; if (carinho) return;
   if (calmo) { x = lugarPerto(x); y = chao(); return pintar(); }
-  if (!pulo) irPara(lugarPerto(x + Math.sign(vel) * Math.min(Math.abs(vel) * .8, w)));
+  proximaAcao = Math.max(proximaAcao, performance.now() + 1200);
+  if (!pulo && alvo === null && !livre(x, chao())) irPara(lugarPerto(x)); // só sai se estiver na frente de um botão
 }
 
 /* Movimento */
@@ -231,34 +228,34 @@ function pintar() { gato.style.transform = `translate(${x.toFixed(2)}px,${y.toFi
 /* Patas: cada uma apoia no chão enquanto o corpo avança e depois se ergue para o próximo passo.
    A fase avança com a distância percorrida, por isso a pata apoiada não escorrega. */
 const patas = ["tras-perto", "frente-perto", "tras-longe", "frente-longe"].map((n, i) => ({
-  tracos: document.querySelectorAll(`[data-pata="${n}"]`), qx: [56, 132, 66, 122][i], qy: i < 2 ? 143 : 141, solo: i < 2 ? 194 : 190, dobra: i % 2 ? 1 : -1,
+  tracos: document.querySelectorAll(`[data-pata="${n}"]`), qx: [56, 132, 66, 122][i], qy: i < 2 ? 143 : 141, solo: i < 2 ? 175 : 172, dobra: i % 2 ? 1 : -1,
   anda: [0, .25, .5, .75][i], trota: [0, .5, .5, 0][i]
 }));
-const tronco = $(".tronco"), cabecaLado = $(".cabeca-lado"), OSSO = 28.5, TAU = Math.PI * 2;
+const tronco = $(".tronco"), cabecaLado = $(".cabeca-lado"), OSSO = 19, TAU = Math.PI * 2;
 let fase = 0, passadaAtual = 58;
 function desenharPata(p, dx, dy) {
   const pe = { x: p.qx + dx, y: p.solo - dy }, vx = pe.x - p.qx, vy = pe.y - p.qy, d = Math.min(Math.hypot(vx, vy), OSSO * 2 - .5), sobra = Math.sqrt(OSSO * OSSO - d * d / 4);
   const jx = p.qx + vx / 2 + (vy / d) * sobra * p.dobra, jy = p.qy + vy / 2 - (vx / d) * sobra * p.dobra; // joelho
   const cx = 2 * jx - (p.qx + pe.x) / 2, cy = 2 * jy - (p.qy + pe.y) / 2, m = .62;
-  const linha = `M${p.qx} ${p.qy}Q${((p.qx + pe.x) / 2 * (1 - m) + cx * m).toFixed(1)} ${((p.qy + pe.y) / 2 * (1 - m) + cy * m).toFixed(1)} ${pe.x.toFixed(1)} ${pe.y.toFixed(1)}l5 1`;
+  const linha = `M${p.qx} ${p.qy}Q${((p.qx + pe.x) / 2 * (1 - m) + cx * m).toFixed(1)} ${((p.qy + pe.y) / 2 * (1 - m) + cy * m).toFixed(1)} ${pe.x.toFixed(1)} ${pe.y.toFixed(1)}l4 .5`;
   p.tracos.forEach(t => t.setAttribute("d", linha));
 }
 function passos(px) {
   const v = Math.abs(vel) / w, corre = limite((v - .8) / .9, 0, 1), forca = limite(v / .22, 0, 1);
-  passadaAtual = 54 + corre * 50 + Math.max(0, v - 1.7) * 36; fase = (fase + px * 200 / w / passadaAtual) % 1;
-  const apoio = .66 - corre * .2, meia = Math.min(passadaAtual * apoio / 2, 25) * forca;
+  passadaAtual = 42 + corre * 44 + Math.max(0, v - 1.7) * 36; fase = (fase + px * 200 / w / passadaAtual) % 1;
+  const apoio = .66 - corre * .2, meia = Math.min(passadaAtual * apoio / 2, 17) * forca;
   for (const p of patas) {
     const f = (fase + p.anda + (p.trota - p.anda) * corre + 1) % 1; let dx, dy = 0;
     if (f < apoio) dx = meia - 2 * meia * (f / apoio);
-    else { const s = (f - apoio) / (1 - apoio), suave = s * s * (3 - 2 * s); dx = -meia + 2 * meia * suave; dy = Math.sin(Math.PI * s) * (9 + corre * 7) * forca; }
+    else { const s = (f - apoio) / (1 - apoio), suave = s * s * (3 - 2 * s); dx = -meia + 2 * meia * suave; dy = Math.sin(Math.PI * s) * (6.5 + corre * 4) * forca; }
     desenharPata(p, dx, dy);
   }
-  tronco.setAttribute("transform", `translate(0 ${(Math.cos(fase * TAU * 2) * (.9 + corre * 1.8) * forca).toFixed(2)}) rotate(${(Math.sin(fase * TAU) * .8 * forca).toFixed(2)} 95 140)`);
+  tronco.setAttribute("transform", `translate(0 ${(20 + Math.cos(fase * TAU * 2) * (.9 + corre * 1.8) * forca).toFixed(2)}) rotate(${(Math.sin(fase * TAU) * .8 * forca).toFixed(2)} 95 140)`);
   cabecaLado.setAttribute("transform", `translate(${(Math.sin(fase * TAU * 2) * 1.3 * forca).toFixed(2)} ${(Math.cos(fase * TAU * 2 + .9) * 1.1 * forca).toFixed(2)})`);
 }
 function patasNoAr(t) { // estica no impulso e recolhe para pousar
   const e = Math.sin(Math.PI * Math.min(1, t * 1.25));
-  patas.forEach((p, i) => desenharPata(p, (i % 2 ? 1 : -1) * 26 * e, 6 + 16 * e));
+  patas.forEach((p, i) => desenharPata(p, (i % 2 ? 1 : -1) * 17 * e, 3 + 8 * e));
 }
 
 let antes = performance.now();
@@ -276,7 +273,7 @@ function quadro(agora) {
       const dx = alvo - x, lado = Math.sign(dx), longe = Math.abs(dx);
       if (longe < 1.2 && Math.abs(vel) < w * .2) {
         const fim = chegada; parar(); vel = 0; passos(0); descansaAte = agora + 450; proximaAcao = agora + sorteio(1300, 3000);
-        if (fim) setTimeout(() => { if (alvo === null && !pulo && !carinho) fim(); }, 480);
+        if (fim) setTimeout(() => { if (alvo === null && !pulo && !carinho && !rolando) fim(); }, 480);
       } else if (agora >= viraAte) {
         const contra = Math.abs(vel) > 4 && Math.sign(vel) !== lado;
         if (!contra && virado !== lado && longe > 3) { virado = lado; vel = 0; viraAte = agora + (ritmo === PASSEIO ? 420 : 160); posar("senta"); } // vira de frente antes de voltar
@@ -287,9 +284,9 @@ function quadro(agora) {
           x += px; posar("anda"); passos(Math.abs(px));
         }
       }
-    } else if (!rolando || carinho) {
+    } else {
       if (carinho || agora > descansaAte) posar("senta"); // fica um instante em pé antes de sentar
-      if (!carinho && agora > proximaAcao && !document.querySelector("dialog[open]")) decidir(agora);
+      if (!carinho && !rolando && agora > proximaAcao && !document.querySelector("dialog[open]")) decidir(agora);
     }
   }
   liberarBotoes(agora);
