@@ -273,3 +273,5 @@ dialog h2{font-size:clamp(1.45rem,6.6vw,1.9rem)}
 /* foto voando para a sacola */
 .voando{position:fixed;z-index:45;pointer-events:none}
 .voando img{display:block;width:100%;height:100%;object-fit:cover;border:4px solid var(--branco);box-shadow:0 10px 26px #520e2359}
+/* miadinho */
+.mia .bocao{animation:miado .65s ease-in-out}@keyframes miado{35%,60%{transform:scaleY(.6)}}

@@ -71,38 +71,23 @@ function coracoes(cx, cy, n = 7) {
 }
 const centro = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
-/* Ronronar: som criado na hora, sem arquivo de áudio.
-   Um sopro macio que vibra devagar e sobe e desce como respiração, em tons que o celular consegue tocar. */
+/* Ronronar: gravação real de uma filhote (CC0, freesound.org/s/223743), um pouco mais aguda e sem os graves */
 let ctx, volume, mudo = false; const sons = {};
 try { mudo = localStorage.getItem("mudo") === "true"; } catch {}
-function gerarRonronado(taxa) {
-  const dur = 3.6, d = new Float32Array(Math.round(dur * taxa)), meio = d.length / 2;
-  const tons = [[230, 60, .45], [460, 110, 1], [720, 170, 1.1]].map(([f, larg, v]) => { const r = Math.exp(-Math.PI * larg / taxa); return { c: 2 * r * Math.cos(2 * Math.PI * f / taxa), r2: r * r, v: v * (1 - r), y1: 0, y2: 0 }; });
-  let fase = 0, ritmo = 23, macio = 0, macio2 = 0, pico = 0; const alisa = 1 - Math.exp(-2 * Math.PI * 1300 / taxa);
-  for (let i = 0; i < d.length; i++) {
-    const solta = i >= meio, parte = (i % meio) / meio;
-    fase += ritmo / taxa; if (fase >= 1) { fase -= 1; ritmo = (solta ? 21.5 : 24) * (.97 + Math.random() * .06); }
-    const vibra = .22 + .78 * Math.pow(.5 - .5 * Math.cos(2 * Math.PI * fase), 1.6); // ondinha arredondada, sem estalo
-    const sopro = Math.random() * 2 - 1; let s = 0;
-    for (const t of tons) { const y = sopro + t.c * t.y1 - t.r2 * t.y2; t.y2 = t.y1; t.y1 = y; s += y * t.v; }
-    macio += (s - macio) * alisa; macio2 += (macio - macio2) * alisa;
-    d[i] = macio2 * vibra * Math.pow(Math.sin(Math.PI * parte), .8) * (solta ? 1 : .7); pico = Math.max(pico, Math.abs(d[i]));
-  }
-  for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] / pico * 2.4) * .9;
-  return d;
-}
+const MIADOS = ["miado-1", "miado-2", "miado-3"]; // gravações CC0: freesound.org/s/262312, 260179 e 333916
+const carregar = nome => fetch(`sons/${nome}.wav`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, erro) => ctx.decodeAudioData(a, ok, erro)));
 function prepararSom() {
   if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const d = gerarRonronado(ctx.sampleRate), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d);
-  const som = ctx.createBufferSource(); som.buffer = b; som.loop = true; volume = ctx.createGain(); volume.gain.value = 0;
-  som.connect(volume).connect(ctx.destination); som.start();
+  volume = ctx.createGain(); volume.gain.value = 0; volume.connect(ctx.destination);
+  carregar("ronronar").then(b => { const som = ctx.createBufferSource(); som.buffer = b; som.loop = true; som.connect(volume); som.start(); }).catch(() => {});
+  for (const m of MIADOS) carregar(m).then(b => sons[m] = b).catch(() => {});
 }
 function ligarSom() {
   if (mudo) return;
-  try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.8, ctx.currentTime, .3); } catch {}
+  try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(0.48, ctx.currentTime, .3); } catch {}
 }
-/* Passinhos e pulo: toques curtos e baixos, um pouco diferentes a cada vez */
+/* Pulo: toques curtos e baixos, um pouco diferentes a cada vez */
 function gerarToque(taxa, dur, f0, f1, ar, ataque) { // tom que desliza de f0 a f1 com um sopro abafado
   const d = new Float32Array(Math.round(dur * taxa)); let fase = 0, a = 0, b = 0, pico = 0; const alisa = 1 - Math.exp(-2 * Math.PI * 1100 / taxa);
   for (let i = 0; i < d.length; i++) {
@@ -112,15 +97,23 @@ function gerarToque(taxa, dur, f0, f1, ar, ataque) { // tom que desliza de f0 a 
   for (let i = 0; i < d.length; i++) d[i] *= .9 / pico;
   return d;
 }
-let ultimoToque = 0;
 function tocar(nome, vol) {
   if (mudo || !ctx || ctx.state !== "running" || document.hidden) return;
-  const agora = ctx.currentTime; if (nome === "passo") { if (agora - ultimoToque < .06) return; ultimoToque = agora; }
-  if (!sons[nome]) { const d = gerarToque(ctx.sampleRate, ...{ passo: [.075, 520, 330, .55, .06], salto: [.2, 330, 640, .45, .25], pouso: [.13, 430, 210, .5, .04] }[nome]); sons[nome] = ctx.createBuffer(1, d.length, ctx.sampleRate); sons[nome].getChannelData(0).set(d); }
+  if (!sons[nome]) { const d = gerarToque(ctx.sampleRate, ...{ salto: [.2, 330, 640, .45, .25], pouso: [.13, 430, 210, .5, .04] }[nome]); sons[nome] = ctx.createBuffer(1, d.length, ctx.sampleRate); sons[nome].getChannelData(0).set(d); }
   const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = sons[nome]; s.playbackRate.value = sorteio(.9, 1.12); v.gain.value = vol * sorteio(.8, 1); s.connect(v);
   if (ctx.createStereoPanner) { const lado = ctx.createStereoPanner(); lado.pan.value = limite((x + w / 2) / L * 2 - 1, -1, 1) * .5; v.connect(lado).connect(ctx.destination); } else v.connect(ctx.destination);
   s.start();
 }
+/* De vez em quando, um miadinho bem baixo */
+let nMiado = 0;
+function miar() {
+  const nome = MIADOS[nMiado % MIADOS.length];
+  if (!mudo && sons[nome] && ctx.state === "running" && !document.hidden && !carinho && !pulo && acao !== "dorme" && !document.querySelector("dialog[open]")) {
+    nMiado++; tocar(nome, .11); falar("Miau!", 1500); classe("mia", true); setTimeout(() => classe("mia", false), 700);
+  }
+  setTimeout(miar, sorteio(60000, 120000));
+}
+setTimeout(miar, sorteio(60000, 90000));
 function silenciar(liga) { mudo = liga; try { localStorage.setItem("mudo", liga); } catch {} if (liga) desligarSom(); else liberarSom(); }
 // O celular só libera som quando o dedo sai da tela: o primeiro toque em qualquer lugar já deixa pronto
 function liberarSom() { try { prepararSom(); ctx.resume().then(() => { if (ctx.state === "running") for (const ev of ["pointerup", "touchend", "click"]) removeEventListener(ev, liberarSom, true); }); } catch {} }
@@ -279,10 +272,8 @@ function passos(px) {
   const v = Math.abs(vel) / w, corre = limite((v - .8) / .9, 0, 1), forca = limite(v / .22, 0, 1);
   passadaAtual = 42 + corre * 44 + Math.max(0, v - 1.7) * 36; fase = (fase + px * 200 / w / passadaAtual) % 1;
   const apoio = .66 - corre * .2, meia = Math.min(passadaAtual * apoio / 2, 17) * forca;
-  patas.forEach((p, i) => {
+  patas.forEach(p => {
     const f = (fase + p.anda + (p.trota - p.anda) * corre + 1) % 1; let dx, dy = 0;
-    if (i % 2 === 0 && p.antes > apoio && f < apoio && forca > .3) tocar("passo", i ? .1 : .15); // som só nas patas de trás, para um ritmo calmo
-    p.antes = f;
     if (f < apoio) dx = meia - 2 * meia * (f / apoio);
     else { const s = (f - apoio) / (1 - apoio), suave = s * s * (3 - 2 * s); dx = -meia + 2 * meia * suave; dy = Math.sin(Math.PI * s) * (6.5 + corre * 4) * forca; }
     desenharPata(p, dx, dy);

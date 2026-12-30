@@ -11,3 +11,5 @@ Loja de pulseiras de miçanga em forma de flor, com pedidos pelo WhatsApp.
 - Adaptado para celular, tablet e computador
 
 Feito com HTML, CSS e JavaScript, sem bibliotecas. Produtos e preços ficam em `produtos.js`.
+
+Sons do gatinho: gravações de domínio público (CC0) do Freesound, números 223743, 262312, 260179 e 333916.
