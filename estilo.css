@@ -218,9 +218,9 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend,#form-pers>label,.dupla 
 .dupla{display:grid;grid-template-columns:1fr 1.6fr;gap:.8rem;align-items:end}
 #form-pers :is([type=number],[type=text],textarea){display:block;width:100%;margin-top:.4rem;padding:.7rem .9rem;border:2px solid var(--rosa-forte);border-radius:16px;background:var(--branco);color:var(--vinho);font:500 1rem var(--texto);resize:vertical}
 #form-pers ::placeholder{color:#8d5567;opacity:1}#erro-pers{margin:0;font-weight:800}
-#pausar{display:block;min-height:44px;margin:.6rem auto 0;padding:0 1rem;font-size:.95rem;text-decoration:underline}
+.ajustes{display:flex;flex-wrap:wrap;justify-content:center;margin-top:.6rem}.ajustes button{min-height:44px;padding:0 1rem;font-size:.95rem;text-decoration:underline}
 /* Animação própria de cada botão, ao passar o mouse ou tocar */
-:is(.passeio,.contorno,.claro,.gesto,.por,.enviar,.fechar,.sacola-botao,.contato,.filtros button,#itens button){position:relative}#detalhe .fechar{position:absolute}
+:is(.passeio,.contorno,.claro,.gesto,.por,.enviar,.fechar,.sacola-botao,.contato,.filtros button,#itens button,.ajustes button){position:relative}#detalhe .fechar{position:absolute}
 .onda{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
 .onda i{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--rosa-forte);opacity:.6;animation:onda .62s ease-out forwards}
 .passeio:is(:hover,.tocou) .seta{animation:desce .55s ease-in-out infinite alternate}
@@ -237,7 +237,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend,#form-pers>label,.dupla 
 #itens button{transition:transform .2s var(--mola)}#itens button:hover{transform:scale(1.12)}.qtd{min-width:1.2em;text-align:center}.pulinho{animation:estoura .4s var(--mola)}
 .enviar{width:100%;overflow:hidden}.enviar:is([href],button)::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:26%;background:linear-gradient(100deg,transparent,#ffffff59,transparent);animation:brilha 2.8s ease-in-out infinite}
 .enviar:is([href],button):hover{animation:pulsa .8s ease-in-out infinite alternate}.enviar.tocou{animation:amassa .5s var(--mola)}
-#pausar.tocou{animation:amassa .4s}
+.ajustes button.tocou{animation:amassa .4s}
 @keyframes onda{to{transform:scale(22);opacity:0}}
 @keyframes desce{to{transform:translateY(5px)}}
 @keyframes gira{to{transform:rotate(360deg)}}

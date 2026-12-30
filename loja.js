@@ -179,6 +179,8 @@ document.addEventListener("click", e => {
   const r = b.getBoundingClientRect(), o = el("span", "onda"), i = el("i"); i.style.left = (e.detail ? e.clientX - r.left : r.width / 2) + "px"; i.style.top = (e.detail ? e.clientY - r.top : r.height / 2) + "px";
   o.append(i); b.append(o); setTimeout(() => o.remove(), 650);
 });
+const som = $("#som"), textoSom = () => som.textContent = Gato.mudo ? "Ligar sons" : "Desligar sons"; textoSom();
+som.onclick = () => { Gato.silenciar(!Gato.mudo); textoSom(); };
 const pausa = $("#pausar"); pausa.textContent = calmo ? "Ligar animações" : "Pausar animações";
 pausa.onclick = () => { gravar("parado", !calmo); location.reload(); };
 desenharSacola(); desenharBaralho();

@@ -73,7 +73,8 @@ const centro = e => { const r = e.getBoundingClientRect(); return [r.left + r.wi
 
 /* Ronronar: som criado na hora, sem arquivo de áudio.
    Um sopro macio que vibra devagar e sobe e desce como respiração, em tons que o celular consegue tocar. */
-let ctx, volume;
+let ctx, volume, mudo = false; const sons = {};
+try { mudo = localStorage.getItem("mudo") === "true"; } catch {}
 function gerarRonronado(taxa) {
   const dur = 3.6, d = new Float32Array(Math.round(dur * taxa)), meio = d.length / 2;
   const tons = [[230, 60, .45], [460, 110, 1], [720, 170, 1.1]].map(([f, larg, v]) => { const r = Math.exp(-Math.PI * larg / taxa); return { c: 2 * r * Math.cos(2 * Math.PI * f / taxa), r2: r * r, v: v * (1 - r), y1: 0, y2: 0 }; });
@@ -98,13 +99,34 @@ function prepararSom() {
   som.connect(volume).connect(ctx.destination); som.start();
 }
 function ligarSom() {
+  if (mudo) return;
   try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.8, ctx.currentTime, .3); } catch {}
 }
+/* Passinhos e pulo: toques curtos e baixos, um pouco diferentes a cada vez */
+function gerarToque(taxa, dur, f0, f1, ar, ataque) { // tom que desliza de f0 a f1 com um sopro abafado
+  const d = new Float32Array(Math.round(dur * taxa)); let fase = 0, a = 0, b = 0, pico = 0; const alisa = 1 - Math.exp(-2 * Math.PI * 1100 / taxa);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / d.length; fase += (f0 + (f1 - f0) * t) / taxa; a += (Math.random() * 2 - 1 - a) * alisa; b += (a - b) * alisa;
+    d[i] = (Math.sin(2 * Math.PI * fase) * (1 - ar) + b * 3 * ar) * Math.min(1, t / ataque) * Math.pow(1 - t, 3); pico = Math.max(pico, Math.abs(d[i]));
+  }
+  for (let i = 0; i < d.length; i++) d[i] *= .9 / pico;
+  return d;
+}
+let ultimoToque = 0;
+function tocar(nome, vol) {
+  if (mudo || !ctx || ctx.state !== "running" || document.hidden) return;
+  const agora = ctx.currentTime; if (nome === "passo") { if (agora - ultimoToque < .06) return; ultimoToque = agora; }
+  if (!sons[nome]) { const d = gerarToque(ctx.sampleRate, ...{ passo: [.075, 520, 330, .55, .06], salto: [.2, 330, 640, .45, .25], pouso: [.13, 430, 210, .5, .04] }[nome]); sons[nome] = ctx.createBuffer(1, d.length, ctx.sampleRate); sons[nome].getChannelData(0).set(d); }
+  const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = sons[nome]; s.playbackRate.value = sorteio(.9, 1.12); v.gain.value = vol * sorteio(.8, 1); s.connect(v);
+  if (ctx.createStereoPanner) { const lado = ctx.createStereoPanner(); lado.pan.value = limite((x + w / 2) / L * 2 - 1, -1, 1) * .5; v.connect(lado).connect(ctx.destination); } else v.connect(ctx.destination);
+  s.start();
+}
+function silenciar(liga) { mudo = liga; try { localStorage.setItem("mudo", liga); } catch {} if (liga) desligarSom(); else liberarSom(); }
 // O celular só libera som quando o dedo sai da tela: o primeiro toque em qualquer lugar já deixa pronto
 function liberarSom() { try { prepararSom(); ctx.resume().then(() => { if (ctx.state === "running") for (const ev of ["pointerup", "touchend", "click"]) removeEventListener(ev, liberarSom, true); }); } catch {} }
 for (const ev of ["pointerup", "touchend", "click"]) addEventListener(ev, liberarSom, true);
 function desligarSom() { if (ctx) { volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(0, ctx.currentTime, .5); } }
-document.addEventListener("visibilitychange", () => { if (document.hidden) { pararCarinho(); ctx?.suspend(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { pararCarinho(); ctx?.suspend(); } else ctx?.resume(); });
 
 /* Carinho */
 let tCarinho, esfregou = 0, ultimoCoracao = 0;
@@ -233,7 +255,7 @@ function sossegar() {
 }
 
 /* Movimento */
-function pular(px, destino, alto, fim) { pulo = { x0: x, y0: y, px, destino, alto, fim, t: 0, dur: .5 + alto * .14 }; parar(); vel = 0; if (acao) encerrarAcao(); }
+function pular(px, destino, alto, fim) { pulo = { x0: x, y0: y, px, destino, alto, fim, t: 0, dur: .5 + alto * .14 }; parar(); vel = 0; if (acao) encerrarAcao(); tocar("salto", .22); }
 let virado = 1, pose = "", viraAte = 0, descansaAte = 0;
 function posar(p) { if (p === pose) return; pose = p; classe("lado", p !== "senta"); classe("pula", p === "pula"); }
 function pintar() { gato.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`; gato.style.setProperty("--lado", virado); if (balao.classList.contains("fala")) ajeitarBalao(); }
@@ -257,12 +279,14 @@ function passos(px) {
   const v = Math.abs(vel) / w, corre = limite((v - .8) / .9, 0, 1), forca = limite(v / .22, 0, 1);
   passadaAtual = 42 + corre * 44 + Math.max(0, v - 1.7) * 36; fase = (fase + px * 200 / w / passadaAtual) % 1;
   const apoio = .66 - corre * .2, meia = Math.min(passadaAtual * apoio / 2, 17) * forca;
-  for (const p of patas) {
+  patas.forEach((p, i) => {
     const f = (fase + p.anda + (p.trota - p.anda) * corre + 1) % 1; let dx, dy = 0;
+    if (i % 2 === 0 && p.antes > apoio && f < apoio && forca > .3) tocar("passo", i ? .1 : .15); // som só nas patas de trás, para um ritmo calmo
+    p.antes = f;
     if (f < apoio) dx = meia - 2 * meia * (f / apoio);
     else { const s = (f - apoio) / (1 - apoio), suave = s * s * (3 - 2 * s); dx = -meia + 2 * meia * suave; dy = Math.sin(Math.PI * s) * (6.5 + corre * 4) * forca; }
     desenharPata(p, dx, dy);
-  }
+  });
   tronco.setAttribute("transform", `translate(0 ${(20 + Math.cos(fase * TAU * 2) * (.9 + corre * 1.8) * forca).toFixed(2)}) rotate(${(Math.sin(fase * TAU) * .8 * forca).toFixed(2)} 95 140)`);
   cabecaLado.setAttribute("transform", `translate(${(Math.sin(fase * TAU * 2) * 1.3 * forca).toFixed(2)} ${(Math.cos(fase * TAU * 2 + .9) * 1.1 * forca).toFixed(2)})`);
 }
@@ -279,7 +303,7 @@ function quadro(agora) {
     const p = pulo; p.t = Math.min(1, p.t + dt / p.dur); const yf = p.destino();
     x = p.x0 + (p.px - p.x0) * p.t; y = p.y0 + (yf - p.y0) * p.t - Math.sin(Math.PI * p.t) * h * p.alto;
     gato.style.setProperty("--giro", limite((y - ya) / Math.max(dt, .001) / 30, -20, 20).toFixed(1) + "deg"); posar("pula"); patasNoAr(p.t);
-    if (p.t === 1) { pulo = null; gato.style.setProperty("--giro", "0deg"); posar("senta"); proximaAcao = agora + 1800; p.fim?.(); }
+    if (p.t === 1) { pulo = null; tocar("pouso", .26); gato.style.setProperty("--giro", "0deg"); posar("senta"); proximaAcao = agora + 1800; p.fim?.(); }
   } else {
     y = chao();
     if (!carinho && alvo !== null) {
@@ -317,5 +341,5 @@ x = calmo ? inicioTrilha : -w; if (!calmo) { irPara(inicioTrilha, .9); }
 pintar(); passos(0); proximaAcao = antes + 5000;
 addEventListener("resize", () => { medir(); const [a, b] = limites(); x = limite(x, a, b); if (!rolando) parar(); pulo = null; y = chao(); pintar(); });
 if (!calmo) requestAnimationFrame(quadro); else document.fonts?.ready.then(sossegar);
-return { falar, alegrar, acenar, coracoes, centro };
+return { falar, alegrar, acenar, coracoes, centro, silenciar, get mudo() { return mudo; } };
 })();
