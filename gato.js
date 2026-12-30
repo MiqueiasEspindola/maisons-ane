@@ -76,7 +76,7 @@ const centro = e => { const r = e.getBoundingClientRect(); return [r.left + r.wi
 let ctx, volume;
 function gerarRonronado(taxa) {
   const dur = 2.8, d = new Float32Array(Math.round(dur * taxa)), meio = d.length / 2;
-  const tons = [[190, .985, .8], [430, .978, 1], [820, .97, .75], [1500, .955, .4]].map(([f, r, v]) => ({ c: 2 * Math.pow(r, 44100 / taxa) * Math.cos(2 * Math.PI * f / taxa), r2: Math.pow(r, 88200 / taxa), v: v * (1 - r), y1: 0, y2: 0 }));
+  const tons = [[190, .985, .35], [480, .975, 1], [850, .965, 1.5], [1500, .95, 1.3]].map(([f, r, v]) => ({ c: 2 * Math.pow(r, 44100 / taxa) * Math.cos(2 * Math.PI * f / taxa), r2: Math.pow(r, 88200 / taxa), v: v * (1 - r), y1: 0, y2: 0 }));
   let prox = 0, idade = 0, forca = 1, pico = 0;
   for (let i = 0; i < d.length; i++) {
     const solta = i >= meio, parte = (i % meio) / meio; // puxa o ar, depois solta
@@ -85,7 +85,7 @@ function gerarRonronado(taxa) {
     let s = 0; for (const t of tons) { const y = sopro + t.c * t.y1 - t.r2 * t.y2; t.y2 = t.y1; t.y1 = y; s += y * t.v; }
     d[i] = s * Math.pow(Math.sin(Math.PI * parte), .5) * (solta ? 1 : .75); pico = Math.max(pico, Math.abs(d[i]));
   }
-  for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] / pico * 2.2) * .95;
+  for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] / pico * 6) * .95;
   return d;
 }
 function prepararSom() {
@@ -96,7 +96,7 @@ function prepararSom() {
   som.connect(volume).connect(ctx.destination); som.start();
 }
 function ligarSom() {
-  try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.85, ctx.currentTime, .08); } catch {}
+  try { prepararSom(); ctx.resume(); volume.gain.cancelScheduledValues(ctx.currentTime); volume.gain.setTargetAtTime(.9, ctx.currentTime, .08); } catch {}
 }
 // O celular só libera som quando o dedo sai da tela: o primeiro toque em qualquer lugar já deixa pronto
 function liberarSom() { try { prepararSom(); ctx.resume().then(() => { if (ctx.state === "running") for (const ev of ["pointerup", "touchend", "click"]) removeEventListener(ev, liberarSom, true); }); } catch {} }
