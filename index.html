@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anne | Pulseiras de miçanga</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%236E1631'%3E%3Ccircle cx='16' cy='8' r='6'/%3E%3Ccircle cx='24' cy='14' r='6'/%3E%3Ccircle cx='21' cy='23' r='6'/%3E%3Ccircle cx='11' cy='23' r='6'/%3E%3Ccircle cx='8' cy='14' r='6'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='4' fill='%23FAD9E1'/%3E%3C/svg%3E">
+<meta name="description" content="Pulseiras de miçanga em forma de flor. Escolha as suas e peça pelo WhatsApp.">
+<meta name="theme-color" content="#FAD9E1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script>try{if(localStorage.getItem("parado")==="true")document.documentElement.classList.add("parado")}catch{}</script>
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="#inicio"><b data-loja>Anne</b> <span>pulseiras</span></a>
+  <a class="contato" data-zap target="_blank" rel="noopener" aria-label="Falar pelo WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.300-4A8 8 0 1 1 8.300 19L4 20ZM9 8.500c0 3.500 3 6.500 6.500 6.500l.8-1.800-2.200-1-1 1c-1-.5-1.800-1.300-2.300-2.300l1-1-1-2.200L9 8.500Z"/></svg><span>Fale conosco</span></a>
+  <button class="sacola-botao" id="abrir-sacola" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2"/></svg>
+    Sacola <b id="conta">0</b>
+  </button>
+</header>
+
+<main>
+  <section class="vitrine" id="inicio" data-gato="inicio">
+    <div class="chamada">
+      <h1>Florzinhas para usar no pulso</h1>
+      <p>Pulseiras de miçanga em forma de flor, por até R$ 15. Escolha as suas favoritas e peça direto pelo WhatsApp.</p>
+      <div class="acoes"><button class="passeio" id="passeio" type="button"><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>Ver a coleção</button>
+      <button class="contorno" data-personalizar type="button"><svg class="flor" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="12" cy="5.500" r="3.700"/><circle cx="18.200" cy="10" r="3.700"/><circle cx="15.800" cy="17.300" r="3.700"/><circle cx="8.200" cy="17.300" r="3.700"/><circle cx="5.800" cy="10" r="3.700"/></g><circle class="miolo" cx="12" cy="12" r="2.800"/></svg>Pedido personalizado</button></div>
+    </div>
+    <div class="palco">
+      <div class="baralho" id="baralho" role="group" aria-label="Produtos em destaque"></div>
+      <p class="dica">Arraste a foto para os lados</p>
+      <div class="gestos">
+        <button type="button" id="g-passar" class="gesto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6"/></svg><span>Próxima</span></button>
+        <button type="button" id="g-sacola" class="gesto principal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2"/></svg><span>Pôr na sacola</span></button>
+        <button type="button" id="g-amei" class="gesto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11Z"/></svg><span>Amei</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="colecao" id="produtos" data-gato="produtos">
+    <div class="colecao-topo">
+      <h2>A coleção</h2>
+      <div class="filtros"><button type="button" data-filtro="todas" aria-pressed="true">Todas</button><button type="button" data-filtro="promo" aria-pressed="false">Promoções</button><button type="button" data-filtro="amadas" aria-pressed="false">As que amei</button></div>
+    </div>
+    <div class="grade" id="grade"></div>
+    <div class="sob-medida">
+      <div><h3>Não achou a sua? A gente cria.</h3><p>Escolha as cores e conte sua ideia. O valor é combinado pelo WhatsApp.</p></div>
+      <button class="claro" data-personalizar type="button"><svg class="flor" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="12" cy="5.500" r="3.700"/><circle cx="18.200" cy="10" r="3.700"/><circle cx="15.800" cy="17.300" r="3.700"/><circle cx="8.200" cy="17.300" r="3.700"/><circle cx="5.800" cy="10" r="3.700"/></g><circle class="miolo" cx="12" cy="12" r="2.800"/></svg>Fazer pedido personalizado</button>
+    </div>
+    <p class="vazio" id="vazio" hidden>Você ainda não amou nenhuma pulseira. Toque no coração de uma foto para guardar aqui.</p>
+  </section>
+
+  <section class="fim" id="pedido" data-gato="fim">
+    <h2>Já escolheu?</h2>
+    <p>Confira a sacola e envie o pedido pelo WhatsApp. Pagamento e entrega são combinados por lá.</p>
+    <div class="acoes"><button class="passeio" id="abrir-sacola-2" type="button"><svg class="bolsa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2"/></svg>Ver minha sacola</button>
+    <a class="contorno" data-zap target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.300-4A8 8 0 1 1 8.300 19L4 20ZM9 8.500c0 3.500 3 6.500 6.500 6.500l.8-1.800-2.200-1-1 1c-1-.5-1.800-1.300-2.300-2.300l1-1-1-2.200L9 8.500Z"/></svg>Tirar dúvidas</a></div>
+    <p class="numero">WhatsApp <a data-zap target="_blank" rel="noopener">+55 88 9260-2060</a></p>
+    <button id="pausar" type="button">Pausar animações</button>
+  </section>
+</main>
+
+<div class="gato" id="gato">
+  <p class="balao" id="balao" role="status"></p>
+  <button type="button" id="carinho" aria-label="Fazer carinho no gatinho">
+    <svg class="frente" viewBox="0 0 200 210" aria-hidden="true">
+      <ellipse class="sombra" cx="100" cy="201" rx="58" ry="7"/>
+      <g class="rabo"><path d="M142 178c36 4 48-24 34-44-7-11-20-4-14 6"/><path d="M142 178c36 4 48-24 34-44-7-11-20-4-14 6"/></g>
+      <g class="respira">
+        <path class="pelo" d="M58 192c-9-42 6-80 42-80s51 38 42 80c-2 9-82 9-84 0Z"/>
+        <ellipse class="pelo" cx="80" cy="191" rx="17" ry="11"/><ellipse class="pelo" cx="120" cy="191" rx="17" ry="11"/>
+        <g class="cabeca">
+          <g class="orelha-e"><path class="pelo" d="M46 70 42 18c0-7 6-9 11-5l36 30Z"/><path class="dentro" d="m51 47-1-24 19 16Z"/></g>
+          <g class="orelha-d"><path class="pelo" d="m154 70 4-52c0-7-6-9-11-5l-36 30Z"/><path class="dentro" d="m149 47 1-24-19 16Z"/></g>
+          <path class="pelo" d="M100 30c42 0 66 23 66 53 0 32-27 50-66 50S34 115 34 83c0-30 24-53 66-53Z"/>
+          <path class="tampa" d="M50 52 66 33 86 36 62 64ZM150 52 134 33 114 36 138 64Z"/>
+          <g id="rosto">
+            <g class="olhos"><ellipse cx="72" cy="83" rx="11" ry="13"/><ellipse cx="128" cy="83" rx="11" ry="13"/>
+              <g id="brilho"><circle cx="75" cy="78" r="4.5"/><circle cx="131" cy="78" r="4.5"/><circle cx="69" cy="89" r="2"/><circle cx="125" cy="89" r="2"/></g></g>
+            <path class="traco olhos-felizes" d="M60 86q12-14 24 0M116 86q12-14 24 0"/>
+            <path class="traco olhos-dormindo" d="M60 83q12 10 24 0M116 83q12 10 24 0"/>
+            <ellipse class="bochecha" cx="54" cy="103" rx="10" ry="6"/><ellipse class="bochecha" cx="146" cy="103" rx="10" ry="6"/>
+            <ellipse class="bocao" cx="100" cy="112" rx="10" ry="12"/>
+            <path class="nariz" d="M95 97h10l-5 6Z"/>
+            <path class="traco boca" d="M100 103q-1 9-10 8M100 103q1 9 10 8"/>
+            <path class="lingua" d="M95 111h11v6a5.500 5.500 0 0 1-11 0Z"/>
+            <path class="traco bigodes" d="M40 96l-20-4M41 105l-20 4M160 96l20-4M159 105l20 4"/>
+          </g>
+        </g>
+        <g class="laco"><path d="M100 137c-13-14-29-12-28 0s15 14 28 0c13-14 29-12 28 0s-15 14-28 0Z"/><circle cx="100" cy="137" r="6"/></g>
+        <path class="pelo braco" d="M131 134c17 2 23 21 15 31-7 8-18 2-19-9Z"/>
+      </g>
+      <g class="zzz"><text x="150" y="42">z</text><text x="166" y="24">z</text><text x="184" y="6">z</text></g>
+    </svg>
+    <svg class="perfil" viewBox="0 0 200 210" aria-hidden="true">
+      <ellipse class="sombra" cx="100" cy="202" rx="66" ry="6"/>
+      <g class="tronco">
+        <g class="rabo-lado"><path d="M44 136C14 138 6 108 18 84c5-10 17-5 13 6"/><path d="M44 136C14 138 6 108 18 84c5-10 17-5 13 6"/></g>
+        <g class="perna p2 longe"><path class="pelo" d="M56 146h18v46q0 8-9 8t-9-8Z"/></g>
+        <g class="perna p1 longe"><path class="pelo" d="M118 146h18v46q0 8-9 8t-9-8Z"/></g>
+        <path class="pelo" d="M36 142c0-26 20-34 46-33 20 1 34-3 48 2 18 7 20 24 16 38-4 15-20 20-54 20-36 0-56-4-56-27Z"/>
+        <g class="perna p1"><path class="pelo" d="M42 146h20v46q0 8-10 8t-10-8Z"/></g>
+        <g class="perna p2"><path class="pelo" d="M124 146h20v46q0 8-10 8t-10-8Z"/></g>
+        <path class="emenda" d="M44 140h17v18H44ZM126 138h17v18h-17Z"/>
+        <g class="cabeca-lado">
+          <path class="pelo" d="m108 62-1-43c0-6 6-8 10-4l27 27Z"/><path class="dentro" d="m114 45-1-20 16 16Z"/>
+          <path class="pelo" d="m186 60 2-41c0-6-6-8-10-4l-24 27Z"/><path class="dentro" d="m181 44 1-19-13 15Z"/>
+          <path class="pelo" d="M147 34c31 0 49 18 49 42 0 26-19 42-49 42S97 102 97 76c0-24 19-42 50-42Z"/>
+          <path class="tampa" d="M111 54 124 38 142 39 121 64ZM184 54 172 39 156 38 176 64Z"/>
+          <g class="olhos"><ellipse cx="140" cy="77" rx="8.500" ry="11"/><ellipse cx="179" cy="77" rx="7" ry="11"/><g class="brilho-lado"><circle cx="143" cy="73" r="3.500"/><circle cx="181" cy="73" r="3"/></g></g>
+          <path class="traco olhos-felizes" d="M131 79q9-11 18 0M172 79q7-11 14 0"/>
+          <ellipse class="bochecha" cx="124" cy="94" rx="8" ry="5"/>
+          <path class="nariz" d="M159 88h9l-4.500 5Z"/><path class="traco" d="M163 94q-1 7-8 6M163 94q1 7 8 6M116 86l-18-3M117 94l-17 4"/>
+        </g>
+        <g class="laco" transform="translate(48 -9)"><path d="M100 132c-11-12-24-10-23 0s12 12 23 0c11-12 24-10 23 0s-12 12-23 0Z"/><circle cx="100" cy="132" r="5"/></g>
+      </g>
+    </svg>
+  </button>
+</div>
+
+<dialog id="sacola" aria-labelledby="t-sacola">
+  <div class="dialogo-topo"><h2 id="t-sacola">Sua sacola</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+  <ul id="itens"></ul>
+  <p class="total" id="total"></p>
+  <a class="enviar" id="enviar" target="_blank" rel="noopener">Fechar pedido no WhatsApp</a>
+  <p class="aviso" id="aviso"></p>
+</dialog>
+
+<dialog id="detalhe" aria-labelledby="d-nome">
+  <button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>
+  <div id="d-foto"></div>
+  <div class="d-texto"><h2 id="d-nome"></h2><p id="d-desc"></p><div id="d-preco"></div>
+  <button type="button" class="passeio" id="d-sacola"><svg class="bolsa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2"/></svg>Pôr na sacola</button>
+  <a class="contorno" id="d-duvida" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.300-4A8 8 0 1 1 8.300 19L4 20ZM9 8.500c0 3.500 3 6.500 6.500 6.500l.8-1.800-2.200-1-1 1c-1-.5-1.800-1.300-2.300-2.300l1-1-1-2.200L9 8.500Z"/></svg>Perguntar sobre esta</a></div>
+</dialog>
+<dialog id="personalizado" aria-labelledby="t-pers">
+  <div class="dialogo-topo"><h2 id="t-pers">Pedido personalizado</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+  <form id="form-pers">
+    <fieldset><legend>Cores das flores</legend><div class="opcoes">
+      <label><input type="checkbox" name="cor" value="Branco"><span><i style="background:#fff"></i>Branco</span></label><label><input type="checkbox" name="cor" value="Rosa"><span><i style="background:#F4A6C0"></i>Rosa</span></label><label><input type="checkbox" name="cor" value="Lilás"><span><i style="background:#A9A4EC"></i>Lilás</span></label><label><input type="checkbox" name="cor" value="Azul"><span><i style="background:#8CCBE8"></i>Azul</span></label><label><input type="checkbox" name="cor" value="Amarelo"><span><i style="background:#F5DB8B"></i>Amarelo</span></label><label><input type="checkbox" name="cor" value="Vermelho"><span><i style="background:#C92A3A"></i>Vermelho</span></label>
+    </div></fieldset>
+    <fieldset><legend>Detalhes</legend><div class="opcoes">
+      <label><input type="radio" name="metal" value="Dourados"><span><i style="background:#D9A93F"></i>Dourados</span></label><label><input type="radio" name="metal" value="Prateados"><span><i style="background:#C3C7CE"></i>Prateados</span></label>
+    </div></fieldset>
+    <div class="dupla"><label>Quantidade<input type="number" name="qtd" min="1" max="99" value="1" required inputmode="numeric"></label>
+    <label>Medida do pulso (opcional)<input type="text" name="pulso" maxlength="20" placeholder="Ex.: 16 cm"></label></div>
+    <label>Conte sua ideia<textarea name="ideia" rows="3" maxlength="400" placeholder="Ex.: outra cor, para presente, combinando com uma amiga"></textarea></label>
+    <p id="erro-pers" role="alert" hidden>Escolha pelo menos uma cor ou conte sua ideia.</p>
+    <button class="enviar" type="submit">Enviar pelo WhatsApp</button>
+  </form>
+</dialog>
+<script src="produtos.js"></script>
+<script src="gato.js"></script>
+<script src="loja.js"></script>
+</body>
+</html>
