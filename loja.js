@@ -68,9 +68,25 @@ function mudar(p, d) {
   const q = (sacola.get(p.nome) || 0) + d; q > 0 ? sacola.set(p.nome, q) : sacola.delete(p.nome);
   gravar("sacola", [...sacola]); desenharSacola();
 }
-function guardar(p, origem) {
-  mudar(p, 1); const b = $("#abrir-sacola"); b.classList.remove("pula"); void b.offsetWidth; b.classList.add("pula");
-  alegrar(); falar(`${p.nome} foi para a sacola!`, 2600); if (origem) coracoes(...centro(origem));
+function pularSacola() { const b = $("#abrir-sacola"); b.classList.remove("pula"); void b.offsetWidth; b.classList.add("pula"); }
+/* A foto voa em curva até a sacola: a caixa anda na horizontal e a imagem, na vertical */
+function voarParaSacola(p, de) {
+  if (calmo || !p.foto || !de || !de.width) return pularSacola();
+  const [sx, sy] = centro($("#abrir-sacola svg")), lado = Math.min(de.width, de.height, 230), x0 = de.left + de.width / 2, y0 = Math.min(Math.max(de.top + de.height / 2, 90), innerHeight - 60);
+  const caixa = el("div", "voando"), img = el("img"); img.src = p.foto; img.alt = ""; if (p.foco) img.style.objectPosition = p.foco;
+  caixa.style.cssText = `left:${x0 - lado / 2}px;top:${y0 - lado / 2}px;width:${lado}px;height:${lado}px`; caixa.append(img); document.body.append(caixa);
+  const dx = sx - x0, dy = sy - y0, sobe = Math.min(70, y0 * .25), t = { duration: 850, fill: "forwards" };
+  caixa.animate([{ transform: "none" }, { transform: `translateX(${dx * .06}px)`, offset: .22 }, { transform: `translateX(${dx}px)` }], { ...t, easing: "ease-in" });
+  img.animate([
+    { transform: "scale(1)", borderRadius: "14%", opacity: 1 },
+    { transform: `translateY(${-sobe * .4}px) scale(.82) rotate(-5deg)`, borderRadius: "30%", opacity: 1, offset: .22 },
+    { transform: `translateY(${dy * .72}px) scale(.38) rotate(9deg)`, borderRadius: "50%", opacity: 1, offset: .68 },
+    { transform: `translateY(${dy}px) scale(${22 / lado}) rotate(20deg)`, borderRadius: "50%", opacity: .7 }
+  ], t).onfinish = () => { caixa.remove(); pularSacola(); coracoes(sx, sy + 14, 3); };
+}
+function guardar(p, origem, de = origem?.getBoundingClientRect()) {
+  mudar(p, 1); voarParaSacola(p, de);
+  alegrar(); falar(`${p.nome} foi para a sacola!`, 2600);
 }
 function desenharSacola() {
   const lista = PRODUTOS.filter(p => sacola.has(p.nome)); let soma = 0, falta = false;
@@ -109,7 +125,7 @@ function sair(lado) {
   c.classList.remove("arrastando"); c.style.transform = `translateX(${lado * 130}%) rotate(${lado * 22}deg)`; c.style.opacity = 0;
   setTimeout(() => { atual = (atual + 1) % PRODUTOS.length; ocupado = false; desenharBaralho(); }, calmo ? 0 : 300);
 }
-const sacolar = () => { if (!ocupado && PRODUTOS.length) guardar(PRODUTOS[atual], baralho.lastElementChild); };
+const sacolar = () => { if (!ocupado && PRODUTOS.length) guardar(PRODUTOS[atual], baralho.lastElementChild.querySelector(".foto")); };
 function gestos(c) {
   let x0 = null, dx = 0, ultimo = 0; const selo = c.querySelector(".selo");
   c.onpointerdown = e => { if (ocupado || e.button) return; x0 = e.clientX; dx = 0; c.setPointerCapture(e.pointerId); c.classList.add("arrastando"); };
@@ -128,13 +144,13 @@ $("#g-passar").onclick = () => sair(-1); $("#g-amei").onclick = () => sair(1); $
 const fino = matchMedia("(hover: hover) and (pointer: fine)").matches;
 let aberto;
 function detalhar(p) { aberto = p; $("#d-foto").replaceChildren(foto(p)); $("#d-nome").textContent = p.nome; $("#d-desc").textContent = p.descricao || ""; $("#d-preco").replaceChildren(valor(p)); $("#d-duvida").href = zap(`Olá! Vim pelo site e queria saber mais sobre a ${p.nome}.`); $("#detalhe").showModal(); }
-$("#d-sacola").onclick = () => { $("#detalhe").close(); guardar(aberto); };
+$("#d-sacola").onclick = () => { const de = $("#d-foto").getBoundingClientRect(); $("#detalhe").close(); guardar(aberto, null, de); };
 $("#grade").append(...PRODUTOS.map(p => {
   const c = el("article", "produto"), ab = el("button", "abrir"), h = el("button", "coracao"), l = el("div", "linha"), b = el("button", "por", "Pôr na sacola"); c.produto = p;
   ab.type = h.type = b.type = "button"; ab.setAttribute("aria-label", `Ver ${p.nome} de perto`); ab.append(foto(p)); ab.onclick = () => detalhar(p);
   h.setAttribute("aria-label", `Amei ${p.nome}`); h.setAttribute("aria-pressed", amados.has(p.nome)); h.append(icone(CORACAO));
   h.onclick = () => { amar(p); if (amados.has(p.nome)) { coracoes(...centro(h)); alegrar(); } };
-  b.onclick = () => { guardar(p, b); b.textContent = "Na sacola ✓"; b.classList.add("foi"); clearTimeout(b.t); b.t = setTimeout(() => { b.textContent = "Pôr na sacola"; b.classList.remove("foi"); }, 1300); }; l.append(valor(p), b); if (promo(p)) c.append(el("div", "promo", "Promoção")); c.append(ab, h, el("h3", "", p.nome), el("p", "desc", p.descricao), l);
+  b.onclick = () => { guardar(p, ab); b.textContent = "Na sacola ✓"; b.classList.add("foi"); clearTimeout(b.t); b.t = setTimeout(() => { b.textContent = "Pôr na sacola"; b.classList.remove("foi"); }, 1300); }; l.append(valor(p), b); if (promo(p)) c.append(el("div", "promo", "Promoção")); c.append(ab, h, el("h3", "", p.nome), el("p", "desc", p.descricao), l);
   if (fino && !calmo) {
     c.onpointermove = e => { const r = c.getBoundingClientRect(); c.style.setProperty("--ry", ((e.clientX - r.left) / r.width - .5) * 5 + "deg"); c.style.setProperty("--rx", -((e.clientY - r.top) / r.height - .5) * 5 + "deg"); };
     c.onpointerleave = () => { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); };
