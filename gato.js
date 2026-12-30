@@ -6,8 +6,13 @@ const gato = $("#gato"), balao = $("#balao"), corpo = $("#carinho"), rosto = $("
 const sorteio = (a, b) => a + Math.random() * (b - a), limite = (v, a, b) => Math.max(a, Math.min(b, v));
 const classe = (n, liga) => gato.classList.toggle(n, liga);
 
-let L, A, w, h, x = 0, y = 0, alvo = null, rapido = false, pulo = null;
-let carinho = false, caca = null, rolando = false, ultimaInteracao = performance.now(), proximaAcao = 0, acao = "", tAcao;
+let L, A, w, h, x = 0, y = 0, alvo = null, vel = 0, chegada = null, pulo = null;
+// Ritmo em "larguras do gato por segundo": passeio calmo, trote ao acompanhar a rolagem, corrida só para o bote
+const PASSEIO = .5, TROTE = 1.5, CORRIDA = 4;
+let ritmo = PASSEIO;
+function irPara(px, r = PASSEIO, aoChegar = null) { alvo = px; ritmo = r; chegada = aoChegar; }
+function parar() { alvo = null; chegada = null; }
+let carinho = false, rolando = false, ultimaInteracao = performance.now(), proximaAcao = 0, acao = "", tAcao;
 
 function medir() {
   L = document.documentElement.clientWidth; A = innerHeight; w = L <= 820 || A < 520 ? 78 : 132; h = w * 1.05;
@@ -96,7 +101,7 @@ function fazerCarinho(som) {
   clearTimeout(tCarinho); interagiu();
   if (som) { ligarSom(); }
   if (carinho) return;
-  carinho = true; alvo = null; caca = null; encerrarAcao(); classe("ronrona", true); falar(RONRONS[nRon++ % RONRONS.length], 2600);
+  carinho = true; parar(); vel = 0; encerrarAcao(); classe("ronrona", true); falar(RONRONS[nRon++ % RONRONS.length], 2600);
 }
 function pararCarinho(espera = 0) {
   clearTimeout(tCarinho);
@@ -139,22 +144,65 @@ addEventListener("pointerup", e => {
   const parado = Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) < 10; dedo = null;
   if (!parado || calmo || carinho || e.target.closest("a,button,dialog,.carta,.produto")) return;
   // Toque num espaço vazio: ele corre até lá e dá um bote
-  const [a, b] = limites(); caca = { x: e.clientX, y: e.clientY }; alvo = limite(e.clientX - w / 2, a, b); rapido = true;
+  const [a, b] = limites(), px = e.clientX, py = e.clientY; irPara(limite(px - w / 2, a, b), CORRIDA, () => bote(px, py));
 });
 
 /* Comportamentos quando ninguém mexe nele */
 function encerrarAcao() { clearTimeout(tAcao); if (acao) classe(acao, false); acao = ""; }
 function iniciarAcao(n, ms) { encerrarAcao(); acao = n; classe(n, true); if (ms) tAcao = setTimeout(encerrarAcao, ms); }
 function decidir(agora) {
-  proximaAcao = agora + sorteio(2200, 4200);
-  if (agora - ultimaInteracao > 45000) { proximaAcao = agora + 12000; if (acao !== "dorme") iniciarAcao("dorme"); return; }
-  const r = Math.random();
-  if (r < .64) { const [a, b] = limites(); alvo = lugarPerto(limite(x + sorteio(.25, .8) * L * (Math.random() < .5 ? -1 : 1), a, b)); rapido = false; }
-  else if (r < .75) iniciarAcao("lambe", 2900);
-  else if (r < .83) iniciarAcao("boceja", 1700);
-  else if (r < .92) iniciarAcao("espreguica", 1900);
-  else iniciarAcao("curioso", 1800);
+  proximaAcao = agora + sorteio(1800, 3400);
+  if (acao === "dorme") return encerrarAcao();
+  const s = Math.random(), quieto = agora - ultimaInteracao;
+  if (quieto > 90000 && s < .12) { iniciarAcao("dorme"); proximaAcao = agora + 9000; return; } // cochilo curto, acorda sozinho
+  if (s < .36 && visitarFoto()) return;
+  if (s < .8) { // passeio longo, atravessando a tela
+    const [a, b] = limites(), paraDireita = x - a < (b - a) * .3 || (b - x > (b - a) * .3 && Math.random() < .5);
+    return irPara(lugarPerto(paraDireita ? sorteio(Math.min(b, x + (b - a) * .3), b) : sorteio(a, Math.max(a, x - (b - a) * .3))));
+  }
+  iniciarAcao(...[["lambe", 2900], ["boceja", 1700], ["espreguica", 1900], ["curioso", 1800]][Math.floor(Math.random() * 4)]);
 }
+
+/* Fotos: ele vai até uma pulseira, olha e encosta a patinha */
+let ultimaFoto = null, ultimaFala = 0;
+function fotosVisiveis() {
+  return [...document.querySelectorAll(".produto:not([hidden]) .foto,.carta:last-child .foto")].filter(f => {
+    const q = f.getBoundingClientRect(); return Math.min(q.bottom, A) - Math.max(q.top, 70) > 110 && q.right > 40 && q.left < L - 40;
+  });
+}
+function visitarFoto(foto) {
+  const todas = fotosVisiveis(); foto ||= todas.filter(f => f !== ultimaFoto)[Math.floor(Math.random() * Math.max(1, todas.length - 1))] || todas[0];
+  if (!foto) return false;
+  const q = foto.getBoundingClientRect(), [a, b] = limites();
+  const px = lugarPerto(limite(q.left + q.width * sorteio(.25, .75) - w / 2, a, b)), meio = px + w / 2;
+  if (meio < q.left - w * .4 || meio > q.right + w * .4) return false;
+  ultimaFoto = foto; irPara(px, PASSEIO, () => brincarComFoto(foto)); return true;
+}
+function brincarComFoto(foto) {
+  const q = foto.getBoundingClientRect(); if (!foto.isConnected || q.bottom < 80 || q.top > A - 40) return;
+  const fx = limite(x + w * .5, q.left + 24, q.right - 24);
+  olhar(q.left + q.width / 2, Math.max(q.top, 70) + q.height * .4); proximaAcao = performance.now() + 4200;
+  if (performance.now() - ultimaFala > 16000) { ultimaFala = performance.now(); falar(["Olha que linda!", "Gostei dessa!", "Posso brincar?", "Quero essa!"][Math.floor(Math.random() * 4)], 2600); }
+  if (q.bottom < y + h * .15) { // a foto está acima: um pulinho para alcançar
+    const alto = limite((y - q.bottom + h * .35) / h, .4, 1.7);
+    iniciarAcao("curioso", 900);
+    setTimeout(() => { if (carinho || rolando || alvo !== null || pulo) return; pular(x, chao, alto); setTimeout(() => encostar(foto, fx, foto.getBoundingClientRect().bottom - 26), pulo.dur * 480); }, 950);
+  } else { iniciarAcao("patinha", 2100); setTimeout(() => { if (acao === "patinha") encostar(foto, x + w * .82, y + h * .5); }, 700); }
+}
+function encostar(foto, px, py) {
+  const img = foto.querySelector("img"), q = foto.getBoundingClientRect(); if (!img) return;
+  img.animate([{ transform: "none" }, { transform: "scale(1.07) rotate(-1.6deg)" }, { transform: "scale(1.05) rotate(1.2deg)" }, { transform: "scale(1.02) rotate(-.5deg)" }, { transform: "none" }], { duration: 1300, easing: "ease-in-out" });
+  const m = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path"); m.setAttribute("viewBox", "0 0 24 24"); m.setAttribute("aria-hidden", "true"); m.classList.add("marca-pata");
+  p.setAttribute("d", "M12 12c-3 0-6 3-6 6 0 2 2 3 6 3s6-1 6-3c0-3-3-6-6-6ZM5 9a2 2.6 0 1 0 .1 0ZM9.500 3.500a2 2.700 0 1 0 .1 0ZM14.500 3.500a2 2.700 0 1 0 .1 0ZM19 9a2 2.600 0 1 0 .1 0Z"); m.append(p);
+  m.style.left = limite(px - q.left, 20, q.width - 20) + "px"; m.style.top = limite(py - q.top, 20, q.height - 20) + "px"; foto.append(m);
+  m.animate([{ opacity: 0, transform: "scale(.5) rotate(-12deg)" }, { opacity: .9, transform: "scale(1) rotate(-12deg)", offset: .15 }, { opacity: .9, transform: "scale(1) rotate(-12deg)", offset: .6 }, { opacity: 0, transform: "scale(1) rotate(-12deg)" }], { duration: 2200 }).onfinish = () => m.remove();
+}
+// Quando alguém para o mouse numa foto, ele vem ver também
+let tFoto, ultimaVisita = 0;
+document.addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse") return; const alvoFoto = e.target.closest?.(".abrir,.carta:last-child"); clearTimeout(tFoto); if (!alvoFoto) return;
+  tFoto = setTimeout(() => { if (calmo || carinho || rolando || pulo || performance.now() - ultimaVisita < 9000) return; ultimaVisita = performance.now(); encerrarAcao(); visitarFoto(alvoFoto.querySelector(".foto")); }, 700);
+}, { passive: true });
 
 /* Rolagem: ele caminha junto, indo e voltando pela tela */
 let tRola, rolagemAnterior = scrollY;
@@ -163,56 +211,101 @@ addEventListener("scroll", () => {
   interagiu(); clearTimeout(tRola); tRola = setTimeout(sossegar, 260);
   if (calmo || carinho) return;
   if (acao) encerrarAcao();
-  rolando = true; caca = null; rapido = true;
-  const vao = L - w - 16, volta = 2 * vao, t = ((inicioTrilha + scrollY * .75) % volta + volta) % volta;
-  alvo = 8 + (t < vao ? t : volta - t);
+  rolando = true;
+  const vao = L - w - 16, volta = 2 * vao, t = ((inicioTrilha + scrollY * .4) % volta + volta) % volta;
+  irPara(8 + (t < vao ? t : volta - t), TROTE);
 }, { passive: true });
 let inicioTrilha = 0;
 function sossegar() {
   rolando = false; if (carinho) return;
   if (calmo) { x = lugarPerto(x); y = chao(); return pintar(); }
-  if (!pulo) alvo = lugarPerto(alvo ?? x);
+  if (!pulo) irPara(lugarPerto(x + Math.sign(vel) * Math.min(Math.abs(vel) * .8, w)));
 }
 
 /* Movimento */
-function pular(px, destino, alto, fim) { pulo = { x0: x, y0: y, px, destino, alto, fim, t: 0, dur: limite(Math.hypot(px - x, destino() - y) / 620, .45, .8) }; alvo = null; if (acao) encerrarAcao(); }
-let virado = 1, pose = "";
-function posar(p) { if (p === pose) return; pose = p; classe("lado", p !== "senta"); classe("anda", p === "anda"); classe("corre", p === "corre"); classe("pula", p === "pula"); }
-function pintar() { gato.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; gato.style.setProperty("--lado", virado); if (balao.classList.contains("fala")) ajeitarBalao(); }
+function pular(px, destino, alto, fim) { pulo = { x0: x, y0: y, px, destino, alto, fim, t: 0, dur: .5 + alto * .14 }; parar(); vel = 0; if (acao) encerrarAcao(); }
+let virado = 1, pose = "", viraAte = 0, descansaAte = 0;
+function posar(p) { if (p === pose) return; pose = p; classe("lado", p !== "senta"); classe("pula", p === "pula"); }
+function pintar() { gato.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`; gato.style.setProperty("--lado", virado); if (balao.classList.contains("fala")) ajeitarBalao(); }
+
+/* Patas: cada uma apoia no chão enquanto o corpo avança e depois se ergue para o próximo passo.
+   A fase avança com a distância percorrida, por isso a pata apoiada não escorrega. */
+const patas = ["tras-perto", "frente-perto", "tras-longe", "frente-longe"].map((n, i) => ({
+  tracos: document.querySelectorAll(`[data-pata="${n}"]`), qx: [56, 132, 66, 122][i], qy: i < 2 ? 143 : 141, solo: i < 2 ? 194 : 190, dobra: i % 2 ? 1 : -1,
+  anda: [0, .25, .5, .75][i], trota: [0, .5, .5, 0][i]
+}));
+const tronco = $(".tronco"), cabecaLado = $(".cabeca-lado"), OSSO = 28.5, TAU = Math.PI * 2;
+let fase = 0, passadaAtual = 58;
+function desenharPata(p, dx, dy) {
+  const pe = { x: p.qx + dx, y: p.solo - dy }, vx = pe.x - p.qx, vy = pe.y - p.qy, d = Math.min(Math.hypot(vx, vy), OSSO * 2 - .5), sobra = Math.sqrt(OSSO * OSSO - d * d / 4);
+  const jx = p.qx + vx / 2 + (vy / d) * sobra * p.dobra, jy = p.qy + vy / 2 - (vx / d) * sobra * p.dobra; // joelho
+  const cx = 2 * jx - (p.qx + pe.x) / 2, cy = 2 * jy - (p.qy + pe.y) / 2, m = .62;
+  const linha = `M${p.qx} ${p.qy}Q${((p.qx + pe.x) / 2 * (1 - m) + cx * m).toFixed(1)} ${((p.qy + pe.y) / 2 * (1 - m) + cy * m).toFixed(1)} ${pe.x.toFixed(1)} ${pe.y.toFixed(1)}l5 1`;
+  p.tracos.forEach(t => t.setAttribute("d", linha));
+}
+function passos(px) {
+  const v = Math.abs(vel) / w, corre = limite((v - .8) / .9, 0, 1), forca = limite(v / .22, 0, 1);
+  passadaAtual = 54 + corre * 50 + Math.max(0, v - 1.7) * 36; fase = (fase + px * 200 / w / passadaAtual) % 1;
+  const apoio = .66 - corre * .2, meia = Math.min(passadaAtual * apoio / 2, 25) * forca;
+  for (const p of patas) {
+    const f = (fase + p.anda + (p.trota - p.anda) * corre + 1) % 1; let dx, dy = 0;
+    if (f < apoio) dx = meia - 2 * meia * (f / apoio);
+    else { const s = (f - apoio) / (1 - apoio), suave = s * s * (3 - 2 * s); dx = -meia + 2 * meia * suave; dy = Math.sin(Math.PI * s) * (9 + corre * 7) * forca; }
+    desenharPata(p, dx, dy);
+  }
+  tronco.setAttribute("transform", `translate(0 ${(Math.cos(fase * TAU * 2) * (.9 + corre * 1.8) * forca).toFixed(2)}) rotate(${(Math.sin(fase * TAU) * .8 * forca).toFixed(2)} 95 140)`);
+  cabecaLado.setAttribute("transform", `translate(${(Math.sin(fase * TAU * 2) * 1.3 * forca).toFixed(2)} ${(Math.cos(fase * TAU * 2 + .9) * 1.1 * forca).toFixed(2)})`);
+}
+function patasNoAr(t) { // estica no impulso e recolhe para pousar
+  const e = Math.sin(Math.PI * Math.min(1, t * 1.25));
+  patas.forEach((p, i) => desenharPata(p, (i % 2 ? 1 : -1) * 26 * e, 6 + 16 * e));
+}
+
 let antes = performance.now();
 function quadro(agora) {
   requestAnimationFrame(quadro);
-  const dt = Math.min(.05, (agora - antes) / 1000); antes = agora; const xa = x, ya = y;
+  const dt = Math.min(.05, Math.max(0, (agora - antes) / 1000)); antes = agora; const xa = x, ya = y;
   if (pulo) {
     const p = pulo; p.t = Math.min(1, p.t + dt / p.dur); const yf = p.destino();
     x = p.x0 + (p.px - p.x0) * p.t; y = p.y0 + (yf - p.y0) * p.t - Math.sin(Math.PI * p.t) * h * p.alto;
-    if (Math.abs(p.px - p.x0) > 4) virado = Math.sign(p.px - p.x0);
-    gato.style.setProperty("--giro", (limite((y - ya) / dt / 28, -24, 24)).toFixed(1) + "deg"); posar("pula");
-    if (p.t === 1) { pulo = null; gato.style.setProperty("--giro", "0deg"); posar("senta"); proximaAcao = agora + 3000; p.fim?.(); }
+    gato.style.setProperty("--giro", limite((y - ya) / Math.max(dt, .001) / 30, -20, 20).toFixed(1) + "deg"); posar("pula"); patasNoAr(p.t);
+    if (p.t === 1) { pulo = null; gato.style.setProperty("--giro", "0deg"); posar("senta"); proximaAcao = agora + 1800; p.fim?.(); }
   } else {
-      y = chao();
-      if (!carinho && alvo !== null) {
-        const dx = alvo - x, longe = Math.abs(dx), v = rapido ? limite(longe * 3, 190, 760) : 85;
-        if (longe <= v * dt + 1) {
-          x = alvo; alvo = null; proximaAcao = agora + sorteio(900, 2600);
-          if (caca) bote(); else if (!rolando) posar("senta");
-        } else { virado = Math.sign(dx); x += virado * v * dt; posar(v > 230 ? "corre" : "anda"); }
-      } else if (!rolando || carinho) { posar("senta"); if (!carinho && agora > proximaAcao && !document.querySelector("dialog[open]")) decidir(agora); }
+    y = chao();
+    if (!carinho && alvo !== null) {
+      const dx = alvo - x, lado = Math.sign(dx), longe = Math.abs(dx);
+      if (longe < 1.2 && Math.abs(vel) < w * .2) {
+        const fim = chegada; parar(); vel = 0; passos(0); descansaAte = agora + 450; proximaAcao = agora + sorteio(1300, 3000);
+        if (fim) setTimeout(() => { if (alvo === null && !pulo && !carinho) fim(); }, 480);
+      } else if (agora >= viraAte) {
+        const contra = Math.abs(vel) > 4 && Math.sign(vel) !== lado;
+        if (!contra && virado !== lado && longe > 3) { virado = lado; vel = 0; viraAte = agora + (ritmo === PASSEIO ? 420 : 160); posar("senta"); } // vira de frente antes de voltar
+        else {
+          const ac = w * (ritmo === PASSEIO ? .55 : ritmo === CORRIDA ? 7 : 3.2), ideal = contra ? 0 : lado * Math.min(w * ritmo, Math.sqrt(2 * ac * longe) + 2), falta = ideal - vel;
+          vel += Math.sign(falta) * Math.min(Math.abs(falta), ac * (Math.abs(ideal) < Math.abs(vel) ? 2 : 1) * dt);
+          let px = vel * dt; if (Math.abs(px) > longe && Math.sign(px) === lado) { px = dx; vel *= .5; }
+          x += px; posar("anda"); passos(Math.abs(px));
+        }
+      }
+    } else if (!rolando || carinho) {
+      if (carinho || agora > descansaAte) posar("senta"); // fica um instante em pé antes de sentar
+      if (!carinho && agora > proximaAcao && !document.querySelector("dialog[open]")) decidir(agora);
+    }
   }
   liberarBotoes(agora);
-  if (x !== xa || y !== ya || !gato.style.transform) pintar();
+  if (x !== xa || y !== ya || !gato.style.transform || viraAte > agora - 60) pintar();
 }
-function bote() {
-  const c = caca, alto = limite((y + h * .3 - c.y) / h, .5, 2.6); caca = null;
-  pular(x, chao, alto, () => { alegrar(); alvo = lugarPerto(x); rapido = false; });
-  pulo.dur = .45 + alto * .16; setTimeout(() => coracoes(c.x, c.y, 3), pulo.dur * 480);
+function bote(cx, cy) {
+  const alto = limite((y + h * .3 - cy) / h, .5, 2.4);
+  pular(x, chao, alto, () => { alegrar(); irPara(lugarPerto(x)); });
+  setTimeout(() => coracoes(cx, cy, 3), pulo.dur * 480);
 }
 
 medir();
 y = chao(); inicioTrilha = L > 820 ? Math.max(40, (L - 1240) / 2 + 80) : 20;
-x = calmo ? inicioTrilha : -w; if (!calmo) { alvo = inicioTrilha; rapido = true; }
-pintar(); proximaAcao = antes + 5000;
-addEventListener("resize", () => { medir(); const [a, b] = limites(); x = limite(x, a, b); alvo = null; pulo = null; y = chao(); pintar(); });
+x = calmo ? inicioTrilha : -w; if (!calmo) { irPara(inicioTrilha, .9); }
+pintar(); passos(0); proximaAcao = antes + 5000;
+addEventListener("resize", () => { medir(); const [a, b] = limites(); x = limite(x, a, b); if (!rolando) parar(); pulo = null; y = chao(); pintar(); });
 if (!calmo) requestAnimationFrame(quadro); else document.fonts?.ready.then(sossegar);
 return { falar, alegrar, acenar, coracoes, centro };
 })();
